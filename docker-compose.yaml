@@ -1,0 +1,49 @@
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  backend:
+    build:
+      context: ./backend
+    env_file:
+      - .env.example
+    environment:
+      - REDIS_HOST=redis
+      - VECTOR_DB_PATH=/app/data/chroma
+      - UPLOAD_DIR=/app/data/uploads
+      - FRONTEND_URL=http://localhost:5173
+    volumes:
+      - ./data:/app/data
+    ports:
+      - "8000:8000"
+    depends_on:
+      - redis
+
+  worker:
+    build:
+      context: ./backend
+    command: python worker.py
+    env_file:
+      - .env.example
+    environment:
+      - REDIS_HOST=redis
+      - VECTOR_DB_PATH=/app/data/chroma
+      - UPLOAD_DIR=/app/data/uploads
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      - redis
+      - backend
+
+  frontend:
+    build:
+      context: ./frontend
+    environment:
+      - VITE_BACKEND_URL=http://localhost:8000
+      - VITE_WS_URL=ws://localhost:8000
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend

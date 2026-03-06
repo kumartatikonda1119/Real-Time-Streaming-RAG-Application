@@ -1,0 +1,1 @@
+FastAPI streams tokens and citations. Redis queue powers async ingestion. Chroma stores embeddings.
